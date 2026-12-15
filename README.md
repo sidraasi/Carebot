@@ -1,54 +1,60 @@
 # CareBot — AI Clinic Booking Assistant
 
-Team: **The black hats** · Infinity Hack 2026 · ShifaCare Family Clinic, Islamabad
+Team: **The black hats** (Infinity Hack 2026). Fictional clinic: ShifaCare Family Clinic, Islamabad.
 
-Patients log in and chat in English or Roman Urdu to book, reschedule or
-cancel appointments. The assistant checks the real schedule, shows a
-confirmation card (old vs new), and only changes anything after Confirm.
-Reception sees every appointment and the full change history.
+Patients log in and chat in English or Roman Urdu to book, reschedule or cancel.
+CareBot checks the real schedule, shows a confirmation card (old vs new), and only
+changes anything after **Confirm**. Reception sees every appointment, filters by
+doctor/date, a change-history log, and a **Reset demo data** button.
 
 ## Tech stack
-- **Cloudflare Workers** — single `src/index.js` fetch handler, zero dependencies
-- Frontend embedded in the Worker (served at `/`)
-- "AI" layer: deterministic language understanding (English + Roman Urdu)
-- Backend rules: working days/hours, 30-minute slots, no double-booking
-  (uniqueness on doctor + start_time, re-checked at Confirm), no change
-  without confirmation, privacy by signed session token (WebCrypto HMAC)
+- Frontend: single-page HTML/CSS/JS embedded in the server file (teal/white UI)
+- Backend: Node.js built-in `http` only — zero dependencies
+- AI layer: deterministic language understanding (intent/doctor/date/time, EN + Roman Urdu);
+  all safety rules (working hours, no double-booking, confirmation, privacy) are enforced
+  by backend code and re-checked at Confirm
+- Database: JSON file with atomic writes. On Vercel it lives in `/tmp` (ephemeral):
+  seed data is created on first run and the Reception **Reset demo data** button
+  restores the exact seed state before judging. For production, swap in Postgres/Supabase.
 
-## Deploy (Cloudflare dashboard)
-1. Push this folder's files to the GitHub repo (`src/index.js`,
-   `wrangler.toml`, `package.json`, `README.md` at repo root).
-2. dash.cloudflare.com → **Workers & Pages → Create → Import a repository**
-   (Connect to Git) → choose the `Carebot` repo.
-3. Deploy command: `npx wrangler deploy` (build command: leave empty).
-4. Deploy — live link looks like `https://carebot.<account>.workers.dev`.
-5. Open the link, log in as reception, press **Reset demo data** once so
-   judges start from the clean seed.
+## Run locally
+```bash
+npm start          # http://localhost:3000
+```
 
-Local dev: `npm run dev` · Manual deploy: `npm run deploy`
+## Deploy (Vercel, free, no card)
+1. Push this repo to GitHub.
+2. vercel.com → **Add New… → Project** → Import the `Carebot` repo.
+3. Framework Preset: **Other**. Root Directory: `./`. No build command needed.
+4. Environment Variables: `CLINIC_TODAY` = `2026-12-15`
+5. **Deploy**. Turn off Deployment Protection if prompted so judges can open the link.
+
+`vercel.json` rewrites every route to the serverless function in `api/index.js`.
 
 ## Environment variables
-- `CLINIC_TODAY=2026-12-15` (in `wrangler.toml` `[vars]`) — fixed demo date,
-  shown on screen; all relative dates ("tomorrow", "parson", "Friday")
-  are computed from it.
-- Optional: `TOKEN_SECRET`, `CHAT_DELAY_MS`.
+- `CLINIC_TODAY` — fixed demo date, `2026-12-15` (shown on screen)
+- `PORT` — local only (Vercel sets its own)
+- `TOKEN_SECRET` — optional login-token signing secret
 
 ## Demo logins (password for all: `Demo123!`)
-- reception@shifacare.test — reception/admin (all appointments, filters,
-  change history, Reset demo data)
-- bilal@shifacare.test — Bilal Hassan (Dr Nadia, Thu 17 Dec 11:00 AM)
-- usama@shifacare.test — Usama Tariq (Dr Kashif, Wed 16 Dec 4:00 PM)
-- rabia@shifacare.test — Rabia Anwar (Dr Amna, Thu 17 Dec 11:00 AM)
+- reception@shifacare.test — Reception/admin (all appointments, filters, history, Reset)
+- bilal@shifacare.test — Bilal Hassan (Dr Nadia, Thu 17 Dec 11:00)
+- usama@shifacare.test — Usama Tariq (Dr Kashif, Wed 16 Dec 16:00)
+- rabia@shifacare.test — Rabia Anwar (Dr Amna, Thu 17 Dec 11:00)
 - hira@shifacare.test — Hira Siddiqui (no appointments)
-- nadia@ / kashif@ / amna@shifacare.test — doctors (own schedule only)
+- nadia@ / kashif@ / amna@shifacare.test — bonus doctor logins (own schedule only)
+
+Doctors: Dr Nadia Rehman (GP, Mon–Fri 10:00–13:00), Dr Kashif Mir (Dentist,
+Mon/Wed/Fri 15:00–18:00), Dr Amna Farooq (Paediatrician, Tue/Thu 11:00–14:00).
+Clinic closed Sat/Sun, 30-minute slots. Demo today: Tuesday 15 December 2026.
+
+## Links
+- Live app: _add Vercel URL here_
+- Demo video: _add link here_
+- GitHub repo: https://github.com/sidraasi/Carebot
 
 ## Known limitations
-- State is **in-memory per Worker isolate** (Workers have no filesystem):
-  it is seeded on first request, Reception **Reset demo data** restores the
-  seed, but state resets when the isolate recycles or on redeploy, and
-  parallel isolates don't share state. Fine for the judged demo; production
-  would use Cloudflare D1/KV.
-- Language understanding is rule-based (no external LLM), tuned for the
-  clinic's booking vocabulary in English + Roman Urdu.
-
-Live link: _add after deploy_ · Demo video: _add link_
+- Serverless `/tmp` storage is ephemeral: a cold start re-seeds demo data
+  (use Reception → Reset demo data before testing). Production would use a hosted DB.
+- Language understanding is rule-based (EN + Roman Urdu), not a hosted LLM,
+  so it works offline/free with no API key or rate limits.

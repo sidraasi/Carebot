@@ -1,14 +1,13 @@
 {
   "name": "carebot",
   "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "description": "CareBot — AI Clinic Booking Assistant for ShifaCare Family Clinic (Cloudflare Workers)",
+  "description": "CareBot \u2014 AI clinic booking assistant for ShifaCare Family Clinic",
+  "main": "api/index.js",
   "scripts": {
-    "dev": "npx wrangler dev",
-    "deploy": "npx wrangler deploy"
+    "start": "node api/index.js"
   },
-  "devDependencies": {
-    "wrangler": "^4.0.0"
-  }
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
 }
