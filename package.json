@@ -1,8 +1,14 @@
 {
   "name": "carebot",
   "version": "1.0.0",
-  "description": "CareBot — AI clinic booking assistant for ShifaCare Family Clinic (Netlify Functions)",
-  "main": "netlify/functions/api.js",
-  "engines": { "node": ">=18" },
-  "license": "MIT"
+  "private": true,
+  "type": "module",
+  "description": "CareBot — AI Clinic Booking Assistant for ShifaCare Family Clinic (Cloudflare Workers)",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
 }

@@ -1,0 +1,6 @@
+name = "carebot"
+main = "src/index.js"
+compatibility_date = "2026-12-15"
+
+[vars]
+CLINIC_TODAY = "2026-12-15"

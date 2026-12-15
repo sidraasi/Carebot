@@ -1,37 +1,54 @@
-# CareBot — ShifaCare Family Clinic (Netlify deploy)
+# CareBot — AI Clinic Booking Assistant
 
-Team: The black hats · Infinity Hack 2026
+Team: **The black hats** · Infinity Hack 2026 · ShifaCare Family Clinic, Islamabad
 
-AI clinic booking assistant: patients chat in English / Roman Urdu to book,
-reschedule or cancel; a confirmation card appears before any change; the
-Node.js backend enforces working hours, no double-booking and privacy.
-Reception sees all appointments + change history and can reset demo data.
+Patients log in and chat in English or Roman Urdu to book, reschedule or
+cancel appointments. The assistant checks the real schedule, shows a
+confirmation card (old vs new), and only changes anything after Confirm.
+Reception sees every appointment and the full change history.
 
-## Deploy on Netlify (free, no card)
-1. Go to netlify.com and sign in with GitHub.
-2. **Add new site → Import an existing project → GitHub** and pick the
-   `Carebot` repo.
-3. Build settings: Build command **empty**, Publish directory **public**
-   (netlify.toml already sets this + the functions folder + redirect).
-4. Environment variable: `CLINIC_TODAY` = `2026-12-15`
-   (also set in netlify.toml).
-5. **Deploy site**. You get a live link like `carebot-xxxx.netlify.app`.
-6. Open the link, log in as reception and press **Reset demo data** once
-   so judges start from the clean seed.
+## Tech stack
+- **Cloudflare Workers** — single `src/index.js` fetch handler, zero dependencies
+- Frontend embedded in the Worker (served at `/`)
+- "AI" layer: deterministic language understanding (English + Roman Urdu)
+- Backend rules: working days/hours, 30-minute slots, no double-booking
+  (uniqueness on doctor + start_time, re-checked at Confirm), no change
+  without confirmation, privacy by signed session token (WebCrypto HMAC)
 
-## Files to upload to the GitHub repo
-- `netlify/functions/api.js` (the whole app as a Netlify Function)
-- `netlify.toml`
-- `package.json`
-- `public/index.html`
-- `README.md`
+## Deploy (Cloudflare dashboard)
+1. Push this folder's files to the GitHub repo (`src/index.js`,
+   `wrangler.toml`, `package.json`, `README.md` at repo root).
+2. dash.cloudflare.com → **Workers & Pages → Create → Import a repository**
+   (Connect to Git) → choose the `Carebot` repo.
+3. Deploy command: `npx wrangler deploy` (build command: leave empty).
+4. Deploy — live link looks like `https://carebot.<account>.workers.dev`.
+5. Open the link, log in as reception, press **Reset demo data** once so
+   judges start from the clean seed.
 
-## Demo logins (password `Demo123!`)
-reception@shifacare.test · bilal@shifacare.test · usama@shifacare.test ·
-rabia@shifacare.test · hira@shifacare.test · nadia@ / kashif@ / amna@shifacare.test
+Local dev: `npm run dev` · Manual deploy: `npm run deploy`
 
-## Notes / limitations
-- Database is a JSON file in `/tmp` on Netlify (ephemeral): seed is created
-  on first run; Reception → Reset demo data restores the 3 seed appointments.
-- Demo "today" is fixed: Tuesday 15 December 2026 (CLINIC_TODAY).
-- Zero dependencies; Node >= 18.
+## Environment variables
+- `CLINIC_TODAY=2026-12-15` (in `wrangler.toml` `[vars]`) — fixed demo date,
+  shown on screen; all relative dates ("tomorrow", "parson", "Friday")
+  are computed from it.
+- Optional: `TOKEN_SECRET`, `CHAT_DELAY_MS`.
+
+## Demo logins (password for all: `Demo123!`)
+- reception@shifacare.test — reception/admin (all appointments, filters,
+  change history, Reset demo data)
+- bilal@shifacare.test — Bilal Hassan (Dr Nadia, Thu 17 Dec 11:00 AM)
+- usama@shifacare.test — Usama Tariq (Dr Kashif, Wed 16 Dec 4:00 PM)
+- rabia@shifacare.test — Rabia Anwar (Dr Amna, Thu 17 Dec 11:00 AM)
+- hira@shifacare.test — Hira Siddiqui (no appointments)
+- nadia@ / kashif@ / amna@shifacare.test — doctors (own schedule only)
+
+## Known limitations
+- State is **in-memory per Worker isolate** (Workers have no filesystem):
+  it is seeded on first request, Reception **Reset demo data** restores the
+  seed, but state resets when the isolate recycles or on redeploy, and
+  parallel isolates don't share state. Fine for the judged demo; production
+  would use Cloudflare D1/KV.
+- Language understanding is rule-based (no external LLM), tuned for the
+  clinic's booking vocabulary in English + Roman Urdu.
+
+Live link: _add after deploy_ · Demo video: _add link_
